@@ -1,0 +1,74 @@
+version: "3.9"
+
+services:
+
+  db:
+    image: postgres:16
+
+    container_name: wiki-db
+
+    restart: unless-stopped
+
+    env_file:
+      - .env
+
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+
+    networks:
+      - wiki-network
+
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  wiki:
+
+    image: requarks/wiki:2
+
+    container_name: wikijs
+
+    restart: unless-stopped
+
+    env_file:
+      - .env
+
+    environment:
+      DB_TYPE: ${DB_TYPE}
+      DB_HOST: ${DB_HOST}
+      DB_PORT: ${DB_PORT}
+      DB_NAME: ${DB_NAME}
+      DB_USER: ${DB_USER}
+      DB_PASS: ${DB_PASS}
+
+    depends_on:
+      db:
+        condition: service_healthy
+
+    ports:
+      - "3000:3000"
+
+    volumes:
+      - wiki-storage:/wiki/storage
+
+    networks:
+      - wiki-network
+
+volumes:
+
+  postgres-data:
+
+  wiki-storage:
+
+networks:
+
+  wiki-network:
+    driver: bridge
